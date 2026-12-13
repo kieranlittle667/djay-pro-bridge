@@ -83,7 +83,8 @@ final class SpeechCoordinator: NSObject {
 
     private func enqueueSpeech(_ text: String, key: String, minInterval: TimeInterval, generation: Int?) {
         speechQueue.async {
-            if let generation, self.generationByKey[key] != generation {
+            // generationByKey belongs to schedulerQueue, so read it there.
+            if let generation, self.schedulerQueue.sync(execute: { self.generationByKey[key] }) != generation {
                 Logger.shared.log("DROP stale_before_speak key=\(key) text=\(text)")
                 return
             }
