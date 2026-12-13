@@ -69,26 +69,30 @@ Options:
 swift run Reader --interval 100  # render interval in ms (default 33, ~30fps)
 swift run Reader --log           # scrolling log output instead of TUI
 swift run Reader --speak         # speak detected deck changes
-swift run Reader --speak --voice Daniel  # use a specific system voice when VoiceOver is not running
+swift run Reader --speak --voice Daniel  # use a specific system voice when VoiceOver isn't speaking
+swift run Reader --speak --speech-backend say  # auto (default), voiceover, say or avspeech
+swift run Reader --log-file ~/djay-reader.log  # append state and announcement debug lines to a file
 ```
-
 
 ### Speech announcements
 
-The reader can now announce a first pass of detected changes with `--speak`.
+With `--speak`, the reader announces changes it detects in djay Pro.
 
-Behavior:
-- If VoiceOver is running, it posts announcements through the accessibility system.
-- If VoiceOver is not running, it falls back to macOS speech synthesis using the default system voice (or `--voice <Name>`).
+By default (`--speech-backend auto`), announcements go to VoiceOver if it's running. Otherwise they're spoken with the `say` command, using the system voice or the one given with `--voice`. Use `voiceover`, `say` or `avspeech` to force one method.
 
-Currently announced in this branch:
-- track/title changes
-- play/pause
-- loop size changes
-- FX parameter name changes
-- FX enable on/off when djay exposes a readable AX state
+To speak through VoiceOver, turn on "Allow VoiceOver to be controlled with AppleScript" in VoiceOver Utility, under General. If it's off, announcements are spoken with `say` instead, over the top of VoiceOver.
 
-Caveat: some djay controls are still accessibility-tree-dependent and may not expose reliable state yet, especially action-only buttons.
+Announced:
+- track loaded, with title and artist
+- play and pause
+- loop on and off, and loop size
+- quantize and key lock on and off
+- Neural Mix instrumental, percussive, acapella and tonal on and off, and 4-channel solo and mute
+- FX parameter name, and FX on and off when djay exposes it
+- crossfader moving to left, centre or right
+- main deck changes
+
+When three or more things change on a deck at once, such as when djay refreshes the whole deck, none of them are announced. Some djay controls don't expose a readable state, so they can't be announced.
 
 The reader uses two threads: a background thread polls djay Pro's accessibility tree continuously (estimated ~8fps, limited by the cost of the accessibility tree walk), while the main thread renders at the `--interval` rate. The higher render rate allows smooth interpolated deck timestamps, which is important for timecode output that can be added later.
 
