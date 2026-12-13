@@ -17,6 +17,7 @@ final class SpeechCoordinator: NSObject {
     private let speechQueue = DispatchQueue(label: "speech-coordinator")
     private let schedulerQueue = DispatchQueue(label: "speech-scheduler")
     private var lastSpokenAtByKey: [String: Date] = [:]
+    private var lastSpokenTextByKey: [String: String] = [:]
     private var pendingWorkByKey: [String: DispatchWorkItem] = [:]
     private var generationByKey: [String: Int] = [:]
     private let logAnnouncements: Bool
@@ -88,12 +89,16 @@ final class SpeechCoordinator: NSObject {
                 return
             }
 
+            // Only drop repeats. A different message for the same key is a new
+            // state (paused after playing, another track loaded) and must be spoken.
             let now = Date()
-            if let last = self.lastSpokenAtByKey[key], now.timeIntervalSince(last) < minInterval {
+            if let last = self.lastSpokenAtByKey[key], now.timeIntervalSince(last) < minInterval,
+               self.lastSpokenTextByKey[key] == text {
                 Logger.shared.log("DROP rate_limit key=\(key) text=\(text)")
                 return
             }
             self.lastSpokenAtByKey[key] = now
+            self.lastSpokenTextByKey[key] = text
 
             if self.logAnnouncements {
                 print("ANNOUNCE: \(text)")
